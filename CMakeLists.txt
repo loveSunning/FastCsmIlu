@@ -19,7 +19,11 @@ target_compile_definitions(_C PRIVATE _GLIBCXX_USE_CXX11_ABI=${TORCH_ABI})
 if(FASTCSMILU_BUILD STREQUAL "corex")
   target_include_directories(_C PRIVATE "${COREX_ROOT}/include")
   target_compile_options(_C PRIVATE "$<$<COMPILE_LANGUAGE:CUDA>:-x;ivcore;-O3>")
-  target_compile_definitions(_C PRIVATE FASTCSMILU_ARCH="${CMAKE_CUDA_ARCHITECTURES}")
+  # CoreX PyTorch selects its C10 ABI via __ILUVATAR__. Plain C++ bindings
+  # don't inherit the macro from clang's -x ivcore device compilation.
+  target_compile_definitions(_C PRIVATE
+    $<$<COMPILE_LANGUAGE:CXX>:__ILUVATAR__>
+    FASTCSMILU_ARCH="${CMAKE_CUDA_ARCHITECTURES}")
 else()
   target_include_directories(_C PRIVATE ${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES})
   target_compile_definitions(_C PRIVATE FASTCSMILU_ARCH="cuda")

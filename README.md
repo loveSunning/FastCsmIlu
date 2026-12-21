@@ -2,7 +2,7 @@
 
 面向天数智芯 CoreX 的独立推理算子库。使用 PyTorch Tensor 作为接口，提供 CUDA C++ 和 Triton 实现，以及用于数值对照的 PyTorch 参考实现。库本身不依赖 vLLM、vllm-iluvatar 或 ixformer。
 
-**第一阶段只实现 RMSNorm 前向。** 原生扩展可选，Python 包名和 Torch 算子命名空间均为 `fastcsmilu`。标准 CUDA 路径也可用于开发和测试。CoreX 构建配置面向 ivcore11、ivcore30，仍需在相应天数设备上逐一验证。
+**第一阶段只实现 RMSNorm 前向。** 原生扩展可选，Python 包名和 Torch 算子命名空间均为 `fastcsmilu`。标准 CUDA 路径也可用于开发和测试。已在天数 MR-V100（ivcore11，CoreX 5.0.1，PyTorch 2.13.0，Triton 3.6.0）上验证原生 wheel 构建、加载和两种 GPU 后端。ivcore30 尚未实机验证。
 
 ## 快速开始
 
@@ -29,6 +29,8 @@ export COREX_ARCH=ivcore11    # 或 ivcore30
 bash scripts/build.sh corex
 python -m pip install --no-deps --force-reinstall dist/corex/*.whl
 ```
+
+如果容器用户与挂载仓库的属主不同，`scripts/build.sh` 仅在构建进程中设置 `SETUPTOOLS_SCM_IGNORE_DUBIOUS_OWNER=1`。当 Git 拒绝读取仓库时，容器中的 setuptools_scm 会跳过 Git 文件发现。项目版本由 `pyproject.toml` 指定，原生源码由 `MANIFEST.in` 收录。无需修改 Git 信任配置或宿主机目录属主。
 
 `cmake/CoreX.cmake` 在启用 CUDA 语言前选择 CoreX clang++，以 ivcore 模式编译 .cu 文件。未指定 COREX_ARCH 时构建停止。若 PyTorch 提供 `torch.corex_arch`，加载时会检查架构。不同架构的 wheel 请分目录保存。
 
@@ -162,11 +164,43 @@ FastCsmIlu/
 
 ## 测试与性能测量
 
-安装 pytest 后，从仓库根目录运行以下命令。使用 pytest 命令行的 importlib 模式可以避免源码覆盖已安装的 wheel；开发模式也可直接运行 `python -m pytest`。
+以下三条命令依次运行完整测试、RMSNorm 多后端示例和 GPU 性能基准。先安装 pytest 和对应平台的 FastCsmIlu。
+
+### 本地 Windows（PowerShell，Conda）
+
+在已可编辑安装 FastCsmIlu 的 `pytorch_cv` 环境中执行。
+
+```powershell
+conda activate pytorch_cv
+cd D:\workspace\learing\FastCsmIlu
+
+python -m pytest -q
+python examples/rms_norm.py
+python benchmarks/rms_norm.py
+```
+
+### 天数服务器（CoreX 容器）
+
+在 169 宿主机上进入容器。已在容器内时跳过这一步。
 
 ```bash
-pytest --import-mode=importlib -q
+docker exec -it corex501_qwen bash
+```
+
+在容器内按上文安装 CoreX wheel 后执行。Python 3.12 下设置 `PYTHONSAFEPATH=1`，避免 `python -m pytest` 优先导入仓库中未编译的同名源码包。
+
+```bash
+cd /workspace/FastCsmIlu
+export PYTHONSAFEPATH=1
+
+python -m pytest -q
 python examples/rms_norm.py
+python benchmarks/rms_norm.py
+```
+
+### 自定义性能测试参数
+
+```bash
 python benchmarks/rms_norm.py --rows 256 --hidden 4096 --dtype float16 --iters 100
 python benchmarks/rms_norm.py --rows 1 --hidden 4096 --backend triton
 ```
