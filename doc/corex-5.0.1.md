@@ -77,12 +77,12 @@ bash -n "$RUN501"
 
 ### 方式一：使用默认目录
 
-默认将宿主机的 `/data01/vic/workspace` 读写挂载到容器内的 `/workspace`，并将工作目录设为 `/workspace`。该挂载覆盖工作区中的所有子目录。只在可信环境中使用，容器内的修改会直接写回宿主机。
+默认将宿主机的 `/data01/vic/workspace/tianshu` 读写挂载到容器内的 `/workspace`，并将工作目录设为 `/workspace`。该挂载仅覆盖 `tianshu` 及其子目录，不包含宿主机工作区中其他同级目录。只在可信环境中使用，容器内的修改会直接写回宿主机。
 
 | 宿主机 | 容器内 |
 |---|---|
-| `/data01/vic/workspace/tianshu/FastCsmIlu` | `/workspace/tianshu/FastCsmIlu` |
-| `/data01/vic/workspace/tianshu/AI_system` | `/workspace/tianshu/AI_system` |
+| `/data01/vic/workspace/tianshu/FastCsmIlu` | `/workspace/FastCsmIlu` |
+| `/data01/vic/workspace/tianshu/AI_system` | `/workspace/AI_system` |
 
 从旧版挂载迁移时，先按第 4 节保留旧容器并重建。旧终端和配置中指向单个项目的路径也要同步更新。
 
@@ -93,18 +93,18 @@ bash "$RUN501"
 
 ### 方式二：只传宿主机目录
 
-将 `/data02/vic/workspace` 换成宿主机上已存在的工作区目录。以下设置仅对这一次启动生效，容器内仍使用 `/workspace`。
+将 `/data02/vic/workspace/tianshu` 换成宿主机上已存在的工作区目录。以下设置仅对这一次启动生效，容器内仍使用 `/workspace`。
 
 ```bash
-HOST_PROJECT_DIR="/data02/vic/workspace" bash "$RUN501"
+HOST_PROJECT_DIR="/data02/vic/workspace/tianshu" bash "$RUN501"
 ```
 
 ### 方式三：同时指定宿主机目录和容器内目录
 
-用 `export` 让当前终端的预览、启动和后续检查使用相同配置。容器内目录也是进入容器后的工作目录，须使用绝对路径。下例中模型位于容器内的 `/workspace/custom/tianshu/AI_system/models`。后续示例中的 `/workspace` 也要相应替换。
+用 `export` 让当前终端的预览、启动和后续检查使用相同配置。容器内目录也是进入容器后的工作目录，须使用绝对路径。下例中模型位于容器内的 `/workspace/custom/AI_system/models`。后续示例中的 `/workspace` 也要相应替换。
 
 ```bash
-export HOST_PROJECT_DIR="/data02/vic/workspace"
+export HOST_PROJECT_DIR="/data02/vic/workspace/tianshu"
 export CONTAINER_PROJECT_DIR="/workspace/custom"
 bash "$RUN501" --dry-run
 bash "$RUN501"
@@ -118,7 +118,7 @@ bash "$RUN501"
 
 ```bash
 IMAGE='dev-community-acr-registry.cn-shanghai.cr.aliyuncs.com/dev-community/corex-toolkit:5.0.1_py3.12-corex.5.0.1-ubuntu24.04-x86_64'
-export HOST_PROJECT_DIR="/data01/vic/workspace"
+export HOST_PROJECT_DIR="/data01/vic/workspace/tianshu"
 bash "$RUN501" --dry-run --image "$IMAGE"
 bash "$RUN501" --image "$IMAGE"
 # 退出容器后，在宿主机用同一镜像执行检查
@@ -133,7 +133,7 @@ bash "$RUN501" --image "$IMAGE" privileged /usr/local/corex/bin/ixsmi
 
 ```bash
 bash "$RUN501" privileged /usr/local/corex/bin/ixsmi
-bash "$RUN501" privileged bash -lc 'pwd; ls -ld tianshu/FastCsmIlu tianshu/AI_system'
+bash "$RUN501" privileged bash -lc 'pwd; ls -ld FastCsmIlu AI_system'
 sudo docker port corex501_qwen 7501/tcp
 sudo docker port corex501_qwen 7599/tcp
 sudo docker inspect corex501_qwen --format '{{range .Mounts}}{{println .Source "->" .Destination "rw=" .RW}}{{end}}'
@@ -143,7 +143,7 @@ sudo docker inspect corex501_qwen --format '{{range .Mounts}}{{println .Source "
 
 | 配置 | 默认值及行为 |
 |---|---|
-| 项目挂载 | `HOST_PROJECT_DIR` → `CONTAINER_PROJECT_DIR`，可读写。工作目录相同。示例沿用 `tianshu/AI_system/models`，脚本不会创建模型目录。旧容器和新容器会共享实际文件，避免并发写同一日志、PID 文件或权重 |
+| 项目挂载 | `HOST_PROJECT_DIR` → `CONTAINER_PROJECT_DIR`，可读写。工作目录相同。示例沿用 `AI_system/models`，脚本不会创建模型目录。旧容器和新容器会共享实际文件，避免并发写同一日志、PID 文件或权重 |
 | 精确设备 exact | `GPU_DEVICE_IDS=0,1` 和 `/dev/itrctl`，仅映射选定设备。`/usr/src`、`/lib/modules` 同路径只读 |
 | 特权 privileged（默认） | 沿用原脚本的全设备权限与 `/dev`、`/usr/src`、`/lib/modules` 读写挂载，不受 GPU_DEVICE_IDS 隔离。只在可信测试环境确有需要时使用 |
 | 驱动映射 | 两种模式均按官方宿主机驱动方案增加四个同路径只读文件，即上文的 libcuda.so、libcuda.so.1、libixml.so、ixsmi。保留镜像自身 SDK |
@@ -169,7 +169,7 @@ bash "$RUN501" privileged
 export ENV_FILE="$HOME/.corex501-container.env"
 if [[ ! -e "$ENV_FILE" ]]; then
   (umask 077; printf 'HOST_PROJECT_DIR=%q\nCONTAINER_PROJECT_DIR=%q\nGPU_DEVICE_IDS=%q\nCOREX_IMAGE=%q\n' \
-    "${HOST_PROJECT_DIR:-/data01/vic/workspace}" "${CONTAINER_PROJECT_DIR:-/workspace}" \
+    "${HOST_PROJECT_DIR:-/data01/vic/workspace/tianshu}" "${CONTAINER_PROJECT_DIR:-/workspace}" \
     "${GPU_DEVICE_IDS:-0,1}" "${COREX_IMAGE:-dev-community-acr-registry.cn-shanghai.cr.aliyuncs.com/dev-community/vllm-iluvatar:0.31.0_py3.12-corex.5.0.1-ubuntu24.04-x86_64}" > "$ENV_FILE")
 fi
 # 新终端从 FastCsmIlu 根目录执行
@@ -185,7 +185,7 @@ bash "$RUN501"
 在新容器 Bash 执行。预期看到匹配的 0.31.x、天数平台、适配的编译目标和 GPU 计算结果。与宿主机 ixsmi 对照实际卡号，单卡映射后容器内逻辑编号可能变化。
 
 ```bash
-cd /workspace/tianshu/FastCsmIlu
+cd /workspace/FastCsmIlu
 /usr/local/corex/bin/ixsmi
 python3 -m pip show vllm vllm-iluvatar torch triton ixformer
 python3 - <<'PY'
@@ -210,8 +210,8 @@ PY
 # 容器内，前台运行，按 Ctrl+C 停止
 read -rs -p 'API Key: ' VLLM_API_KEY; echo
 export VLLM_API_KEY
-test -s /workspace/tianshu/AI_system/models/Qwen3-8B/config.json && test -n "$VLLM_API_KEY" && \
-CUDA_VISIBLE_DEVICES=0 vllm serve /workspace/tianshu/AI_system/models/Qwen3-8B \
+test -s /workspace/AI_system/models/Qwen3-8B/config.json && test -n "$VLLM_API_KEY" && \
+CUDA_VISIBLE_DEVICES=0 vllm serve /workspace/AI_system/models/Qwen3-8B \
   --served-model-name qwen3-8b --host 0.0.0.0 --port 7501 \
   --dtype float16 --tensor-parallel-size 1 --max-model-len 4096 \
   --max-num-seqs 1 --gpu-memory-utilization 0.85 --enforce-eager
@@ -236,7 +236,7 @@ unset VLLM_API_KEY
 ```bash
 # 宿主机，默认容器名
 sudo docker ps -a --filter name=corex501_qwen
-sudo docker exec -it -w /workspace/tianshu/FastCsmIlu corex501_qwen bash
+sudo docker exec -it -w /workspace/FastCsmIlu corex501_qwen bash
 sudo docker stop corex501_qwen
 sudo docker start corex501_qwen
 # 或直接用同一份配置启动并进入

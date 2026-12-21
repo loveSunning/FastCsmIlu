@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-default_project=/data01/vic/workspace
+default_project=/data01/vic/workspace/tianshu
 default_work=/workspace
 default_image='dev-community-acr-registry.cn-shanghai.cr.aliyuncs.com/dev-community/vllm-iluvatar:0.31.0_py3.12-corex.5.0.1-ubuntu24.04-x86_64'
 

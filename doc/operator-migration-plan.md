@@ -37,7 +37,7 @@
 
 - [ ] 按[部署指南](corex-5.0.1.md)检查宿主驱动、设备架构、镜像摘要、插件与 ixformer 版本。确认目标 GPU 匹配镜像的 ivcore11 编译目标。记录测试时每张卡的可用显存。
 - [ ] 确认实际权重为 `Qwen/Qwen3-8B`，记录 revision、tokenizer、模板、dtype、量化和并行配置。使用 7501 端口完成一次非空生成。不要只看 API 别名。
-- [ ] 将 `$HOST_PROJECT_DIR/tianshu/AI_system/capstone/iluvatar_migration` 同步到天数宿主机，确认容器内 `/workspace/tianshu/AI_system/capstone/iluvatar_migration` 可读。保留原始镜像及依赖清单。
+- [ ] 将 `$HOST_PROJECT_DIR/AI_system/capstone/iluvatar_migration` 同步到天数宿主机，确认容器内 `/workspace/AI_system/capstone/iluvatar_migration` 可读。保留原始镜像及依赖清单。
 - [ ] 建立共用测试程序。A 为未改动的默认实现，B 为候选内核，另有 FP32 数学参考。每次用相同输入的独立副本运行。记录阶段、形状、执行分支、kernel 名、回退原因、数值误差、耗时和峰值显存。
 - [ ] 在真实 worker 验证[提供者补丁](../experiments/01_add_rms/provider.patch)的 `AI_SYSTEM_ILU_OP=off|add_rms` 开关。默认 off，修改后重启 worker。后续阶段计划增加 `fa2_prefill`、`hc_norm` 和 `csa_topk`。
 
