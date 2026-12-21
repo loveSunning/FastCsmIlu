@@ -15,5 +15,10 @@ __pycache__/
 /.triton/
 /.cache/
 /docker/.env
-/performance/reports/cuda/**/*.md
-/performance/reports/corex/**/*.md
+
+# Keep the platform directories, ignore all generated reports and profiler output.
+/performance/reports/**
+!/performance/reports/cuda/
+!/performance/reports/corex/
+!/performance/reports/cuda/.gitkeep
+!/performance/reports/corex/.gitkeep
