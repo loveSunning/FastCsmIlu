@@ -1,0 +1,18 @@
+# Select CoreX clang before enabling the CUDA language.
+if(NOT CMAKE_CUDA_ARCHITECTURES MATCHES "^ivcore(11|30)$")
+  message(FATAL_ERROR "Choose a single ivcore11 or ivcore30 target")
+endif()
+set(corex_paths)
+foreach(root IN ITEMS "$ENV{COREX_HOME}" "$ENV{COREX_SDK_DIR}")
+  if(root)
+    list(APPEND corex_paths "${root}/bin")
+  endif()
+endforeach()
+find_program(COREX_CXX clang++ HINTS ${corex_paths} /usr/local/corex/bin /opt/sw_home/local/bin
+  NO_DEFAULT_PATH REQUIRED)
+get_filename_component(corex_bin "${COREX_CXX}" DIRECTORY)
+get_filename_component(COREX_ROOT "${corex_bin}" DIRECTORY)
+set(CMAKE_CXX_COMPILER "${COREX_CXX}")
+set(CMAKE_CUDA_COMPILER "${COREX_CXX}")
+set(CMAKE_CUDA_COMPILER_FORCED TRUE)
+set(CMAKE_CUDA_RUNTIME_LIBRARY NONE)
