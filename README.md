@@ -144,6 +144,213 @@ FastCsmIlu/
 └── README.md
 ```
 
+### 项目目录规划
+
+下图展示 FastCsmIlu 的目标目录结构，包含尚未实现的算子和模块。当前可用的文件及路径见上方的「已实现的第一阶段」。
+
+<details>
+<summary>展开完整目录树</summary>
+
+```text
+FastCsmIlu/
+├── CMakeLists.txt
+├── CMakePresets.json
+├── pyproject.toml
+├── setup.py
+├── version.json
+├── README.md
+├── LICENSE
+├── .gitignore
+│
+├── cmake/                              # CMake 构建配置
+│   ├── FindCoreX.cmake
+│   ├── Dependencies.cmake
+│   ├── CompilerFlags.cmake
+│   └── Architecture.cmake
+│
+├── include/                            # 公共 C++ / CUDA 头文件
+│   └── fastcsmilu/
+│       ├── core/
+│       │   ├── types.h
+│       │   ├── macros.h
+│       │   ├── traits.h
+│       │   └── status.h
+│       ├── device/
+│       │   ├── memory.cuh
+│       │   ├── vectorize.cuh
+│       │   ├── reduction.cuh
+│       │   ├── warp.cuh
+│       │   ├── block.cuh
+│       │   └── math.cuh
+│       ├── arch/
+│       │   ├── common.cuh
+│       │   ├── ivcore11.cuh
+│       │   └── ivcore30.cuh
+│       └── ops/
+│           ├── normalization.h
+│           ├── activation.h
+│           ├── rope.h
+│           ├── gemm.h
+│           └── attention.h
+│
+├── csrc/                               # CUDA C++ 实现
+│   ├── activation/
+│   │   ├── silu.cu
+│   │   ├── gelu.cu
+│   │   └── silu_and_mul.cu
+│   ├── normalization/
+│   │   ├── rmsnorm.cu
+│   │   ├── layernorm.cu
+│   │   └── fused_add_rmsnorm.cu
+│   ├── rope/
+│   │   ├── rotary_embedding.cu
+│   │   └── mrope.cu
+│   ├── fusion/
+│   │   ├── fused_qk_rmsnorm.cu
+│   │   ├── fused_qk_rmsnorm_gate.cu
+│   │   └── fused_qk_rmsnorm_rope_gate.cu
+│   ├── gemm/
+│   │   ├── common/
+│   │   ├── gemm/
+│   │   ├── gemv/
+│   │   ├── grouped_gemm/
+│   │   ├── quant_gemm/
+│   │   └── fused_gemm/
+│   ├── attention/
+│   │   ├── common/
+│   │   ├── flash/
+│   │   ├── paged/
+│   │   ├── mla/
+│   │   ├── sparse/
+│   │   └── linear/
+│   ├── kv_cache/
+│   ├── quantization/
+│   ├── moe/
+│   ├── reduction/
+│   ├── layout/
+│   └── bindings/                       # PyTorch C++ 注册层
+│       ├── module.cpp
+│       ├── activation.cpp
+│       ├── normalization.cpp
+│       ├── rope.cpp
+│       ├── fusion.cpp
+│       ├── gemm.cpp
+│       ├── attention.cpp
+│       └── moe.cpp
+│
+├── fastcsmilu/                         # Python 算子库
+│   ├── __init__.py
+│   ├── version.py
+│   ├── _extension.py
+│   ├── _meta.py
+│   ├── ops/                            # 对外统一算子 API
+│   │   ├── __init__.py
+│   │   ├── activation.py
+│   │   ├── normalization.py
+│   │   ├── rope.py
+│   │   ├── fusion.py
+│   │   ├── gemm.py
+│   │   ├── linear.py
+│   │   ├── moe.py
+│   │   ├── kv_cache.py
+│   │   ├── quantization.py
+│   │   └── attention/
+│   │       ├── __init__.py
+│   │       ├── flash.py
+│   │       ├── paged.py
+│   │       ├── mla.py
+│   │       ├── sparse.py
+│   │       └── linear.py
+│   ├── backends/                       # 不同实现后端
+│   │   ├── __init__.py
+│   │   ├── cuda/
+│   │   │   ├── normalization.py
+│   │   │   ├── activation.py
+│   │   │   ├── gemm.py
+│   │   │   └── attention/
+│   │   ├── triton/
+│   │   │   ├── common/
+│   │   │   ├── activation/
+│   │   │   ├── normalization/
+│   │   │   ├── rope/
+│   │   │   ├── fusion/
+│   │   │   ├── gemm/
+│   │   │   ├── attention/
+│   │   │   ├── moe/
+│   │   │   └── quantization/
+│   │   └── reference/                  # PyTorch 参考实现
+│   │       ├── normalization.py
+│   │       ├── activation.py
+│   │       ├── rope.py
+│   │       ├── gemm.py
+│   │       └── attention.py
+│   ├── dispatch/                       # 算子调度
+│   │   ├── __init__.py
+│   │   ├── registry.py
+│   │   ├── selector.py
+│   │   ├── capability.py
+│   │   └── config.py
+│   ├── tuning/                         # 性能调优
+│   │   ├── autotune.py
+│   │   ├── cache.py
+│   │   └── configs/
+│   │       ├── ivcore11/
+│   │       └── ivcore30/
+│   ├── nn/                             # 可选的 PyTorch Module
+│   │   ├── normalization.py
+│   │   ├── linear.py
+│   │   └── attention.py
+│   └── utils/
+│       ├── device.py
+│       ├── dtype.py
+│       ├── logger.py
+│       └── validation.py
+│
+├── tests/                              # 正确性测试
+│   ├── conftest.py
+│   ├── activation/
+│   ├── normalization/
+│   ├── rope/
+│   ├── fusion/
+│   ├── gemm/
+│   ├── attention/
+│   ├── moe/
+│   ├── quantization/
+│   └── integration/
+│
+├── benchmarks/                         # 性能测试
+│   ├── common/
+│   ├── activation/
+│   ├── normalization/
+│   ├── fusion/
+│   ├── gemm/
+│   ├── attention/
+│   └── moe/
+│
+├── examples/                           # 使用示例
+│   ├── rmsnorm.py
+│   ├── fused_qk_norm.py
+│   ├── gemm.py
+│   └── paged_attention.py
+│
+├── scripts/                            # 构建与测试脚本
+│   ├── build.sh
+│   ├── install.sh
+│   ├── test.sh
+│   └── benchmark.sh
+│
+├── third_party/                        # 第三方依赖（按需）
+│
+└── docs/
+    ├── architecture/
+    ├── operators/
+    ├── development/
+    ├── benchmark/
+    └── api/
+```
+
+</details>
+
 ### 后续扩展约定（规划，尚未实现）
 
 | 路径 | 范围 |
