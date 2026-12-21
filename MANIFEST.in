@@ -5,4 +5,7 @@ recursive-include include *.h *.cuh
 recursive-include tests *.py
 recursive-include examples *.py
 recursive-include benchmarks *.py
+include performance/README.md
+include performance/diagnostics.md
+recursive-include performance *.py
 recursive-include scripts *.sh

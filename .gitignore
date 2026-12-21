@@ -15,3 +15,5 @@ __pycache__/
 /.triton/
 /.cache/
 /docker/.env
+/performance/reports/cuda/**/*.md
+/performance/reports/corex/**/*.md

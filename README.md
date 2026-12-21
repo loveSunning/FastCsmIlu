@@ -371,6 +371,8 @@ FastCsmIlu/
 
 ## 测试与性能测量
 
+需要按平台批量测试 RMSNorm 并保存报告时，参见 [CUDA 与 CoreX 性能测试命令](performance/README.md)。可先用 `--dry-run` 检查参数和报告路径。
+
 以下三条命令依次运行完整测试、RMSNorm 多后端示例和 GPU 性能基准。先安装 pytest 和对应平台的 FastCsmIlu。
 
 ### 本地 Windows（PowerShell，Conda）
